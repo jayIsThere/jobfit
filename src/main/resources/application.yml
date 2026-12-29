@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: jobfit
+  datasource:
+    url: jdbc:mariadb://localhost:3306/jobfit?useUnicode=true&characterEncoding=utf8mb4
+    username: jobfit_user
+    password: jobfit_password
+    driver-class-name: org.mariadb.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+gg:
+  jte:
+    development-mode: true
+    template-location: src/main/jte
+
+jobfit:
+  github:
+    username: jayIsThere
+    token: ${GITHUB_TOKEN:}
+  llm:
+    base-url: ${LLM_BASE_URL:http://localhost:11434/v1}
+    api-key: ${LLM_API_KEY:ollama}
+    model: ${LLM_MODEL:qwen2.5:3b}
