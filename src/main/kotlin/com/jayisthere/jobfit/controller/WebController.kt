@@ -153,6 +153,7 @@ class WebController(
             val saved = jobAnalysisService.analyze(companyName, roleTitle, jdText)
             "redirect:/analyses/${saved.id}"
         } catch (e: Exception) {
+            e.printStackTrace()
             redirectAttributes.addFlashAttribute("error", "Analysis failed: ${e.message}")
             "redirect:/"
         }

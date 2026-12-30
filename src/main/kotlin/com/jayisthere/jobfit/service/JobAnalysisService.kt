@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
 import java.time.Duration
+import org.springframework.http.client.JdkClientHttpRequestFactory
+import java.net.http.HttpClient
 
 data class ChatCompletionRequest(
     val model: String,
@@ -63,15 +65,20 @@ class JobAnalysisService(
     private val log = LoggerFactory.getLogger(javaClass)
 
     private val restClient: RestClient = RestClient.builder()
-        .baseUrl(baseUrl)
-        .requestFactory(SimpleClientHttpRequestFactory().apply {
-            setConnectTimeout(Duration.ofSeconds(10))
+    .baseUrl(baseUrl)
+    .requestFactory(
+        JdkClientHttpRequestFactory(
+            HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(15))
+                .build()
+        ).apply {
             setReadTimeout(Duration.ofMinutes(3))
-        })
-        .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer $apiKey")
-        .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-        .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
-        .build()
+        }
+    )
+    .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer $apiKey")
+    .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+    .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+    .build()
 
     @Transactional
     fun analyze(companyName: String, roleTitle: String, jdText: String): JobAnalysis {
@@ -140,7 +147,16 @@ class JobAnalysisService(
 	    .body(ByteArray::class.java)
 	    ?: throw IllegalStateException("Empty response from LLM")
         
-        val rawBody = String(rawBytes, Charsets.UTF_8)
+        val rawBody = restClient.post()
+    .uri("/chat/completions")
+    .body(request)
+    .exchange { _, response ->
+        val bodyText = response.body.readAllBytes().toString(Charsets.UTF_8)
+        if (response.statusCode.isError) {
+            throw IllegalStateException("LLM HTTP ${response.statusCode.value()}: $bodyText")
+        }
+        bodyText
+    } ?: throw IllegalStateException("Empty response from LLM")
 
         val response = try {
 	    objectMapper.readValue(rawBody, ChatCompletionResponse::class.java)
