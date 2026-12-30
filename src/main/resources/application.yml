@@ -24,7 +24,7 @@ gg:
 
 jobfit:
   github:
-    username: jayIsThere
+    username: ${GITHUB_USERNAME:jayIsThere}
     token: ${GITHUB_TOKEN:}
   llm:
     base-url: ${LLM_BASE_URL:http://localhost:11434/v1}

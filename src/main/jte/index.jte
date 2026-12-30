@@ -79,8 +79,9 @@
             @else
                 <ul class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                     @for(var repo : repos)
-                        <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                            <a href="${repo.getRepoUrl()}" target="_blank" class="text-sm font-medium text-blue-600 hover:underline">
+                    <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <a href="${repo.getRepoUrl()}" target="_blank" class="text-sm font-medium text-blue-600 hover:underline break-all">
                                 ${repo.getRepoName()}
                             </a>
                             @if(repo.getPrimaryLanguage() != null)
@@ -88,8 +89,16 @@
                                     ${repo.getPrimaryLanguage()}
                                 </span>
                             @endif
-                        </li>
-                    @endfor
+                        </div>
+                        <form method="post" action="/repos/${repo.getId()}/delete" class="shrink-0">
+                            <button type="submit"
+                                    title="Remove repository"
+                                    class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded transition">
+                                ✕
+                            </button>
+                        </form>
+                    </li>
+                @endfor
                 </ul>
             @endif
         </section>

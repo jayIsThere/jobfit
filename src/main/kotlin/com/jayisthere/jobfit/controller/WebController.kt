@@ -60,6 +60,13 @@ class WebController(
         }
     }
     
+    @PostMapping("/repos/{id}/delete")
+	fun deleteRepo(@PathVariable id: Long, redirectAttributes: RedirectAttributes): String {
+	    repoEvidenceRepository.deleteById(id)
+	    redirectAttributes.addFlashAttribute("message", "Repository removed from analysis list.")
+	    return "redirect:/"
+	}
+    
     @PostMapping("/analyses/{id}/delete")
     fun deleteAnalysis(
     	@PathVariable id: Long,
