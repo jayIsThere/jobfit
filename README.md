@@ -38,6 +38,16 @@ JobFit syncs public GitHub repositories, analyzes a target job description (JD) 
 - **LLM Integration:** Spring `RestClient` (`JdkClientHttpRequestFactory`) with OpenAI-compatible API (Ollama / Gemini)
 - **Deployment:** Docker, Render
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser / User] -->|HTTP + Session Passcode| APP[Spring Boot + JTE<br/>Docker on Render]
+    APP -->|Sync Public Repos| GH[GitHub REST API]
+    APP -->|JPA + Flyway| DB[(TiDB Cloud / MariaDB)]
+    APP -->|OpenAI-compatible<br/>/chat/completions| LLM[Gemini API / Local Ollama]
+```
+
 ## Technical Highlights
 
 - **Local & Cloud LLM Parity:** Configured via `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL`, so local development runs against Ollama while production uses Gemini without code changes.
@@ -56,3 +66,21 @@ JobFit syncs public GitHub repositories, analyzes a target job description (JD) 
 git clone https://github.com/jayIsThere/jobfit.git
 cd jobfit
 ./gradlew bootRun
+```
+
+The application will be available at `http://localhost:8080`.
+
+## Environment Variables
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `PORT` | Server port | `8080` |
+| `DB_URL` | JDBC connection URL | `jdbc:mariadb://localhost:3306/jobfit?useUnicode=true&characterEncoding=utf8mb4` |
+| `DB_USERNAME` | Database username | `jobfit_user` |
+| `DB_PASSWORD` | Database password | `jobfit_password` |
+| `GITHUB_USERNAME` | Default GitHub username for sync | `jayIsThere` |
+| `GITHUB_TOKEN` | GitHub Personal Access Token (optional, avoids rate limits) | *(empty)* |
+| `LLM_BASE_URL` | OpenAI-compatible API base URL | `http://localhost:11434/v1` |
+| `LLM_API_KEY` | API key for the LLM provider | `ollama` |
+| `LLM_MODEL` | Model name | `qwen2.5:3b` |
+| `DEMO_PASSCODE` | Passcode to unlock write actions (empty = unlocked) | *(empty)* |
