@@ -77,7 +77,7 @@ class JobAnalysisService(
         val repos = repoEvidenceRepository.findAll()
         require(repos.isNotEmpty()) { "동기화된 GitHub 레포지토리가 없습니다. 먼저 /api/github/sync를 실행하세요." }
 
-        val evidenceSummary = buildEvidenceContext(repos)
+        val evidenceSummary = buildEvidenceContext(repos.take(15))
         val systemPrompt = """
             You are a strict, evidence-based technical recruiter and career analyst.
             Compare the candidate's actual GitHub repository evidence against the target Job Description (JD).

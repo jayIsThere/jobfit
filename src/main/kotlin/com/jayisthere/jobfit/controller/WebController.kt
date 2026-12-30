@@ -41,10 +41,23 @@ class WebController(
     }
 
     @PostMapping("/sync")
-    fun syncRepos(redirectAttributes: RedirectAttributes): String {
-        val synced = gitHubSyncService.syncRepositories()
-        redirectAttributes.addFlashAttribute("message", "Synced ${synced.size} GitHub repositories.")
-        return "redirect:/"
+    fun syncRepos(
+    	@RequestParam(required = false) username: String?, 
+    	redirectAttributes: RedirectAttributes
+    ): String {
+        
+        return try {
+        val synced = if (username.isNullOrBlank()) {
+        	gitHubSyncService.syncRepositories()
+        } else {
+        	gitHubSyncService.syncRepositories(username.trim())
+        }
+        	redirectAttributes.addFlashAttribute("message", "Synced ${synced.size} GitHub repositories.")
+        	"redirect:/"
+        } catch (e: Exception) {
+    	  redirectAttributes.addFlashAttribute("error", "Sync failed: ${e.message}")
+          "redirect:/"
+        }
     }
     
     @PostMapping("/analyses/{id}/delete")

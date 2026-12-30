@@ -41,19 +41,22 @@ class GitHubSyncService(
         .build()
 
     @Transactional
-    fun syncRepositories(): List<RepoEvidence> {
+    fun syncRepositories(targetUsername: String? = null): List<RepoEvidence> {
+    	val effectiveUsername = targetUsername?.takeIf { it.isNotBlank() } ?: username
         val repos = restClient.get()
-            .uri("/users/{username}/repos?sort=updated&per_page=100", username)
+            .uri("/users/{targetUsername}/repos?sort=updated&per_page=100", effectiveUsername)
             .retrieve()
             .body(Array<GitHubRepoDto>::class.java)
             ?.filter { !it.fork }
             ?: emptyList()
 
-        log.info("Fetched {} non-fork repositories for user '{}'", repos.size, username)
+        log.info("Fetched {} non-fork repositories for user '{}'", repos.size, effectiveUsername)
 
         val now = Instant.now()
+	repoEvidenceRepository.deleteAllInBatch()
+	
         return repos.map { dto ->
-            val readmeExcerpt = fetchReadmeExcerpt(dto.name)
+            val readmeExcerpt = fetchReadmeExcerpt(effectiveUsername, dto.name)
             val topicsJson = toJsonArray(dto.topics)
 
             val existing = repoEvidenceRepository.findByRepoName(dto.name)
@@ -81,17 +84,17 @@ class GitHubSyncService(
         }
     }
 
-    private fun fetchReadmeExcerpt(repoName: String): String? {
+    private fun fetchReadmeExcerpt(targetUsername: String, repoName: String): String? {
         return try {
             restClient.get()
-                .uri("/repos/{username}/{repo}/readme", username, repoName)
+                .uri("/repos/{targetUsername}/{repo}/readme", targetUsername, repoName)
                 .header(HttpHeaders.ACCEPT, "application/vnd.github.raw+json")
                 .retrieve()
                 .body(String::class.java)
                 ?.trim()
                 ?.take(2000)
         } catch (e: Exception) {
-            log.debug("No README found for {}/{}: {}", username, repoName, e.message)
+            log.debug("No README found for {}/{}: {}", targetUsername, repoName, e.message)
             null
         }
     }

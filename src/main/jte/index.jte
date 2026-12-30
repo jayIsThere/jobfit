@@ -22,7 +22,9 @@
             <h1 class="text-2xl font-bold tracking-tight">JobFit</h1>
             <p class="text-sm text-slate-500">Evidence-based job description analyzer powered by GitHub &amp; local LLM</p>
         </div>
-        <form action="/sync" method="post">
+        <form action="/sync" method="post" class="flex items-center gap-2">
+            <input type="text" name="username" placeholder="GitHub username (default: jayIsThere)"
+       class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900">
             <button type="submit"
                     class="px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700 transition">
                 Sync GitHub (${repos.size()})
