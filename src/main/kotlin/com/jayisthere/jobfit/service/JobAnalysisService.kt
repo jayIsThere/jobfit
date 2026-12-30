@@ -70,6 +70,7 @@ class JobAnalysisService(
         })
         .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer $apiKey")
         .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+        .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
         .build()
 
     @Transactional
@@ -77,7 +78,7 @@ class JobAnalysisService(
         val repos = repoEvidenceRepository.findAll()
         require(repos.isNotEmpty()) { "동기화된 GitHub 레포지토리가 없습니다. 먼저 /api/github/sync를 실행하세요." }
 
-        val evidenceSummary = buildEvidenceContext(repos.take(5))
+        val evidenceSummary = buildEvidenceContext(repos.take(15))
         val systemPrompt = """
 	You are a strict, evidence-based technical recruiter evaluating a candidate's GitHub repositories against a Job Description (JD).
 	The JD may be written in English, German, Korean, or another language. Always read the JD carefully in its original language, then output the JSON values in English.
@@ -96,6 +97,18 @@ class JobAnalysisService(
 	4. evidenceCitations: ONLY cite repositories that genuinely support a JD requirement. Do NOT treat a repository's own topic as a JD requirement. If no repository is relevant, return an empty list.
 	5. Output ONLY valid JSON matching the required schema, with no markdown fences or extra commentary.
 	6. matchedSkills, missingSkills, and interviewQuestions MUST be arrays of plain strings, NOT objects.
+	
+	### Required JSON Schema
+	{
+	  "fitScore": 75,
+	  "matchedSkills": ["Java", "Spring Boot"],
+	  "missingSkills": ["Kubernetes"],
+	  "evidenceCitations": [
+	    {"repo": "repo-name", "reason": "Brief explanation of how this repo supports a JD requirement"}
+	  ],
+	  "coverLetterDraft": "A concise 1-paragraph cover letter draft.",
+	  "interviewQuestions": ["Question 1", "Question 2", "Question 3"]
+	}
 	""".trimIndent()
 
         val userPrompt = """
@@ -120,12 +133,14 @@ class JobAnalysisService(
 	    temperature = 0.1
 	)
         
-        val rawBody = restClient.post()
+        val rawBytes = restClient.post()
 	    .uri("/chat/completions")
 	    .body(request)
 	    .retrieve()
-	    .body(String::class.java)
+	    .body(ByteArray::class.java)
 	    ?: throw IllegalStateException("Empty response from LLM")
+        
+        val rawBody = String(rawBytes, Charsets.UTF_8)
 
         val response = try {
 	    objectMapper.readValue(rawBody, ChatCompletionResponse::class.java)

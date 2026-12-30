@@ -6,6 +6,8 @@
 @param List<JobAnalysis> analyses
 @param String message = null
 @param String error = null
+@param boolean passcodeEnabled = false
+@param boolean isUnlocked = true
 
 <!DOCTYPE html>
 <html lang="en">
@@ -20,7 +22,7 @@
     <header class="flex items-center justify-between border-b border-slate-200 pb-4">
         <div>
             <h1 class="text-2xl font-bold tracking-tight">JobFit</h1>
-            <p class="text-sm text-slate-500">Evidence-based job description analyzer powered by GitHub &amp; local LLM</p>
+            <p class="text-sm text-slate-500">Evidence-based job description analyzer powered by GitHub &amp; AI</p>
         </div>
         <form action="/sync" method="post" class="flex items-center gap-2">
             <input type="text" name="username" placeholder="GitHub username (default: jayIsThere)"
@@ -31,6 +33,28 @@
             </button>
         </form>
     </header>
+    
+    @if(passcodeEnabled)
+      <div class="flex items-center justify-between p-3 rounded-lg bg-slate-100 border border-slate-200 text-sm">
+          @if(isUnlocked)
+              <span class="text-emerald-700 font-medium">Unlocked — Sync, Analyze, and Delete enabled</span>
+              <form action="/lock" method="post">
+                  <button type="submit" class="px-3 py-1 bg-slate-700 text-white text-xs rounded-md hover:bg-slate-900">
+                      Lock
+                  </button>
+              </form>
+          @else
+              <span class="text-slate-600">Read-only mode — Enter passcode to run analyses or modify data</span>
+              <form action="/unlock" method="post" class="flex items-center gap-2">
+                  <input type="password" name="passcode" placeholder="Passcode" required
+                         class="px-2.5 py-1 border border-slate-300 rounded-md text-xs bg-white">
+                  <button type="submit" class="px-3 py-1 bg-slate-900 text-white text-xs rounded-md hover:bg-slate-700">
+                      Unlock
+                  </button>
+              </form>
+          @endif
+      </div>
+  @endif
 
     @if(message != null)
         <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
@@ -67,7 +91,7 @@
                 </div>
                 <button type="submit"
                         class="w-full py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
-                    Analyze Fit with Local LLM
+                    Analyze Fit with AI
                 </button>
             </form>
         </section>

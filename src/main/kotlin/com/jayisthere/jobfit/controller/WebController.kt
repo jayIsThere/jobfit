@@ -16,6 +16,10 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import tools.jackson.databind.ObjectMapper
+import jakarta.servlet.http.HttpSession
+import org.springframework.beans.factory.annotation.Value
+
+
 
 data class AnalysisDetailView(
     val analysis: JobAnalysis,
@@ -31,21 +35,36 @@ class WebController(
     private val jobAnalysisRepository: JobAnalysisRepository,
     private val gitHubSyncService: GitHubSyncService,
     private val jobAnalysisService: JobAnalysisService,
-    private val objectMapper: ObjectMapper
+    private val objectMapper: ObjectMapper,
+    @Value("\${jobfit.demo.passcode:}") private val demoPasscode: String
 ) {
+
+	private fun isPasscodeEnabled(): Boolean = demoPasscode.isNotBlank()
+
+	private fun isUnlocked(session: HttpSession): Boolean {
+	    if (!isPasscodeEnabled()) return true
+	    return session.getAttribute("DEMO_UNLOCKED") == true
+	}
+
     @GetMapping("/")
-    fun index(model: Model): String {
+    fun index(model: Model, session: HttpSession): String {
         model.addAttribute("repos", repoEvidenceRepository.findAll())
         model.addAttribute("analyses", jobAnalysisRepository.findAllByOrderByCreatedAtDesc())
+        model.addAttribute("passcodeEnabled", isPasscodeEnabled())
+        model.addAttribute("isUnlocked", isUnlocked(session))
         return "index"
     }
 
     @PostMapping("/sync")
     fun syncRepos(
     	@RequestParam(required = false) username: String?, 
-    	redirectAttributes: RedirectAttributes
+    	redirectAttributes: RedirectAttributes,
+    	session: HttpSession
     ): String {
-        
+        if (!isUnlocked(session)) {
+	    redirectAttributes.addFlashAttribute("error", "Demo is locked. Enter the passcode to perform this action.")
+	    return "redirect:/"
+	}
         return try {
         val synced = if (username.isNullOrBlank()) {
         	gitHubSyncService.syncRepositories()
@@ -60,8 +79,38 @@ class WebController(
         }
     }
     
+    @PostMapping("/unlock")
+	fun unlock(
+	    @RequestParam passcode: String,
+	    session: HttpSession,
+	    redirectAttributes: RedirectAttributes
+	): String {
+	    if (passcode == demoPasscode) {
+		session.setAttribute("DEMO_UNLOCKED", true)
+		redirectAttributes.addFlashAttribute("message", "Demo unlocked.")
+	    } else {
+		redirectAttributes.addFlashAttribute("error", "Invalid passcode.")
+	    }
+	    return "redirect:/"
+	}
+
+	@PostMapping("/lock")
+	fun lock(session: HttpSession, redirectAttributes: RedirectAttributes): String {
+	    session.removeAttribute("DEMO_UNLOCKED")
+	    redirectAttributes.addFlashAttribute("message", "Demo locked.")
+	    return "redirect:/"
+	}
+    
     @PostMapping("/repos/{id}/delete")
-	fun deleteRepo(@PathVariable id: Long, redirectAttributes: RedirectAttributes): String {
+	fun deleteRepo(
+	    @PathVariable id: Long, 
+	    redirectAttributes: RedirectAttributes,
+	    session: HttpSession
+	 ): String {
+	    if (!isUnlocked(session)) {
+		    redirectAttributes.addFlashAttribute("error", "Demo is locked. Enter the passcode to perform this action.")
+		    return "redirect:/"
+		}
 	    repoEvidenceRepository.deleteById(id)
 	    redirectAttributes.addFlashAttribute("message", "Repository removed from analysis list.")
 	    return "redirect:/"
@@ -70,8 +119,13 @@ class WebController(
     @PostMapping("/analyses/{id}/delete")
     fun deleteAnalysis(
     	@PathVariable id: Long,
-    	redirectAttributes: RedirectAttributes
+    	redirectAttributes: RedirectAttributes,
+    	session: HttpSession
     ): String {
+        if (!isUnlocked(session)) {
+	    redirectAttributes.addFlashAttribute("error", "Demo is locked. Enter the passcode to perform this action.")
+	    return "redirect:/"
+	}
     	return try {
     	  jobAnalysisRepository.deleteById(id)
     	  redirectAttributes.addFlashAttribute("message", "Analysis #$id deleted.")
@@ -88,8 +142,13 @@ class WebController(
         @RequestParam companyName: String,
         @RequestParam roleTitle: String,
         @RequestParam jdText: String,
-        redirectAttributes: RedirectAttributes
+        redirectAttributes: RedirectAttributes,
+        session: HttpSession
     ): String {
+        if (!isUnlocked(session)) {
+	    redirectAttributes.addFlashAttribute("error", "Demo is locked. Enter the passcode to perform this action.")
+	    return "redirect:/"
+	}
         return try {
             val saved = jobAnalysisService.analyze(companyName, roleTitle, jdText)
             "redirect:/analyses/${saved.id}"
